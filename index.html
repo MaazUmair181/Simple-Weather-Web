@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Weather</title>
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eef2f7;
+    font-family: Arial, sans-serif;
+  }
+  .card {
+    width: 280px;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    padding: 24px;
+    text-align: center;
+  }
+  form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  input {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    font-size: 14px;
+  }
+  button {
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+    background: #3b82f6;
+    color: #fff;
+    cursor: pointer;
+  }
+  button:hover { background: #2563eb; }
+  .icon { font-size: 50px; }
+  .temp { font-size: 36px; font-weight: bold; }
+  .place { color: #555; margin-bottom: 4px; }
+  .desc { color: #777; margin-bottom: 10px; }
+  .info { color: #999; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <form onsubmit="getWeather(event)">
+    <input id="city" value="Karachi" placeholder="Enter city">
+    <button>Go</button>
+  </form>
+  <div id="result"><p class="info">Loading...</p></div>
+</div>
+
+<script>
+  const codes = {
+    0: ['Clear', '☀️'], 1: ['Mostly clear', '🌤️'], 2: ['Partly cloudy', '⛅'], 3: ['Cloudy', '☁️'],
+    45: ['Foggy', '🌫️'], 48: ['Foggy', '🌫️'],
+    51: ['Drizzle', '🌦️'], 53: ['Drizzle', '🌦️'], 55: ['Drizzle', '🌧️'],
+    61: ['Light rain', '🌦️'], 63: ['Rain', '🌧️'], 65: ['Heavy rain', '🌧️'],
+    71: ['Light snow', '🌨️'], 73: ['Snow', '🌨️'], 75: ['Heavy snow', '❄️'],
+    80: ['Showers', '🌦️'], 81: ['Showers', '🌧️'], 82: ['Heavy showers', '⛈️'],
+    95: ['Storm', '⛈️'], 96: ['Storm', '⛈️'], 99: ['Storm', '⛈️']
+  };
+
+  async function getWeather(e) {
+    if (e) e.preventDefault();
+    const city = document.getElementById('city').value.trim();
+    const result = document.getElementById('result');
+    if (!city) return;
+
+    result.innerHTML = '<p class="info">Loading...</p>';
+
+    try {
+      const geo = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`).then(r => r.json());
+      if (!geo.results) {
+        result.innerHTML = '<p class="info">City not found</p>';
+        return;
+      }
+
+      const { latitude, longitude, name, country } = geo.results[0];
+      const w = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code`).then(r => r.json());
+      const c = w.current;
+      const [desc, icon] = codes[c.weather_code] || ['Unknown', '❓'];
+
+      result.innerHTML = `
+        <div class="place">${name}, ${country}</div>
+        <div class="icon">${icon}</div>
+        <div class="temp">${Math.round(c.temperature_2m)}°C</div>
+        <div class="desc">${desc}</div>
+        <div class="info">💧 ${c.relative_humidity_2m}% &nbsp; 💨 ${c.wind_speed_10m} km/h</div>
+      `;
+    } catch {
+      result.innerHTML = '<p class="info">Something went wrong</p>';
+    }
+  }
+
+  getWeather();
+</script>
+
+</body>
+</html>
